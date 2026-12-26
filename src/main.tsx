@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { email, github, linkedin, skills, projects, learning, services } from './data'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { email, github, linkedin, skills, projects, learning, services, cvUrl, certificateLinks } from './data'
 import './index.css'
 
 const whatsapp = 'https://wa.me/233543588234'
@@ -118,6 +118,7 @@ function Projects() {
           </button>
         ))}
       </div>
+      <p className="sr-only" role="status">{visibleProjects.length} projects shown</p>
       <div className="project-grid">
         {visibleProjects.map((project, index) => (
           <article className="project-card" key={project.name}>
@@ -130,7 +131,12 @@ function Projects() {
             <div className="tag-list">
               {project.tags.map(tag => <span className="tag" key={tag}>{tag}</span>)}
             </div>
-            <span className="project-note">Project overview</span>
+            {project.demo || project.repo ? (
+              <p className="card-links">
+                {project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer" aria-label={`${project.name} live demo (opens in a new tab)`}>Live demo ↗</a>}
+                {project.repo && <a href={project.repo} target="_blank" rel="noopener noreferrer" aria-label={`${project.name} source code (opens in a new tab)`}>Code ↗</a>}
+              </p>
+            ) : <span className="project-note">Project overview</span>}
           </article>
         ))}
       </div>
@@ -148,14 +154,23 @@ function Projects() {
 }
 
 function ContactForm() {
-  const endpoint = import.meta.env.VITE_FORM_ENDPOINT as string | undefined
+  const configured = (import.meta.env.VITE_FORM_ENDPOINT as string | undefined)?.trim()
+  // Only a Formspree form address is accepted.
+  const endpoint = configured && /^https:\/\/formspree\.io\/f\/[A-Za-z0-9]+$/.test(configured) ? configured : undefined
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
+  const lastSent = useRef(0)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
+    for (const [key, value] of [...data.entries()]) data.set(key, String(value).trim())
+    data.set('subject', String(data.get('subject')).replace(/[\r\n]+/g, ' '))
+    if (!data.get('name') || !data.get('subject') || String(data.get('message')).length < 10) {
+      setStatus('Please fill in every field. The message needs at least 10 characters.')
+      return
+    }
     if (String(data.get('_gotcha') || '').trim()) {
       setStatus('Thanks. Your message has been received.')
       form.reset()
@@ -170,6 +185,11 @@ function ContactForm() {
       return
     }
 
+    if (Date.now() - lastSent.current < 30_000) {
+      setStatus('Please wait 30 seconds before sending another message.')
+      return
+    }
+    lastSent.current = Date.now()
     setBusy(true)
     setStatus('Sending your message…')
     try {
@@ -177,6 +197,7 @@ function ContactForm() {
         method: 'POST',
         body: data,
         headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(15_000),
       })
       if (!response.ok) throw new Error('Message could not be sent.')
       form.reset()
@@ -216,8 +237,14 @@ function App() {
   ]
 
   useEffect(() => {
-    document.body.classList.toggle('menu-open', menuOpen)
-    return () => document.body.classList.remove('menu-open')
+    if (!menuOpen) return
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setMenuOpen(false)
+      document.querySelector<HTMLButtonElement>('.menu-toggle')?.focus()
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
   }, [menuOpen])
 
   return (
@@ -244,7 +271,7 @@ function App() {
           </div>
         </nav>
 
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           <header className="hero" id="home">
             <div className="hero-copy">
               <p className="eyebrow"><span className="status-dot" /> Ghana <span className="eyebrow-separator">/</span> Software Developer &amp; IT Support Technician</p>
@@ -253,6 +280,7 @@ function App() {
               <div className="hero-actions">
                 <a className="button button-dark" href="#projects">Explore my work ↗</a>
                 <a className="button button-light" href="#contact">Get in touch</a>
+                {cvUrl && <a className="button button-light" href={cvUrl} download="Prince-Owusu-CV.pdf">Download CV ↓</a>}
               </div>
               <div className="social-links">
                 <a href={github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -309,7 +337,10 @@ function App() {
               {learning.map((item, index) => (
                 <article className="timeline-row" key={item}>
                   <p className="timeline-label">{index === 0 ? 'Education' : 'Training'}</p>
-                  <div><h3>{item}</h3></div>
+                  <div>
+                    <h3>{item}</h3>
+                    {certificateLinks[item] && <a href={certificateLinks[item]} target="_blank" rel="noopener noreferrer" aria-label={`Verify ${item} (opens in a new tab)`}>Verify certificate ↗</a>}
+                  </div>
                 </article>
               ))}
             </div>
