@@ -1,0 +1,14 @@
+.lab { margin: 0 0 4rem; padding: clamp(1.2rem, 4vw, 2.5rem); background: #0b1622; color: #e8f1f8; border-radius: 16px; }
+.lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; }
+.lab h2 { margin: 0; }
+.lab button { background: none; color: inherit; border: 1px solid #5b7790; border-radius: 99px; padding: .55rem 1rem; cursor: pointer; }
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1.5rem; align-items: center; }
+.lab svg { width: 100%; }
+.lab .link { stroke: #35506a; stroke-width: 2; fill: none; }
+.lab .link.down { stroke: #ff6b6b; stroke-dasharray: 6 6; }
+.lab .packet { fill: #5ee6a8; }
+.lab .node rect { fill: #13283c; stroke: #5ee6a8; }
+.lab .node.down rect { stroke: #ff6b6b; }
+.lab .node text { fill: #e8f1f8; font-size: 12px; text-anchor: middle; }
+.lab-log { list-style: none; margin: 0; padding: 0; min-height: 15rem; font: .8rem/1.6 ui-monospace, Consolas, monospace; color: #9fe8c4; }
+.lab-log li { padding: .35rem 0; border-bottom: 1px solid #1d354b; white-space: pre-wrap; }

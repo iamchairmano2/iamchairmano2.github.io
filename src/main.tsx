@@ -1,3 +1,4 @@
+import NetworkLab from './NetworkLab'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { email, github, linkedin, skills, projects, learning, services, cvUrl, certificateLinks } from './data'
@@ -300,6 +301,8 @@ function App() {
               <p className="image-caption">01 / A little introduction</p>
             </div>
           </header>
+
+          <NetworkLab />
 
           <Section id="about" number="01" eyebrow="About" title="A bit about me">
             <p className="section-lead">I’m studying Information Technology at the University of Professional Studies, Accra (UPSA). I’m interested in software development, web technologies, troubleshooting, networking, IT infrastructure and cybersecurity fundamentals. I enjoy building practical solutions and learning by working through real problems.</p>
