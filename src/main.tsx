@@ -3,95 +3,352 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { email, github, linkedin, skills, projects, learning, services } from './data'
 import './index.css'
 
-const btn = 'inline-block px-5 py-3 font-semibold border-2 border-blue-500 hover:bg-blue-600'
 const whatsapp = 'https://wa.me/233543588234'
-const S = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => (
-  <section id={id} className="grid gap-6 border-t border-blue-900 py-16 md:grid-cols-[14rem_minmax(0,1fr)]"><h2 className="text-3xl font-bold leading-tight">{title}</h2><div>{children}</div></section>
-)
 
-type Repo = { id: number; name: string; html_url: string; description: string | null; language: string | null }
-function Repos() {
-  const [repos, set] = useState<Repo[]>()
+type Repo = {
+  id: number
+  name: string
+  html_url: string
+  description: string | null
+  language: string | null
+  stargazers_count: number
+}
+
+function Section({ id, number, eyebrow, title, children }: {
+  id: string
+  number: string
+  eyebrow?: string
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section id={id} className="section">
+      <div className="section-index">
+        <span>{number}</span>
+        <span>{eyebrow ?? title}</span>
+      </div>
+      <div className="section-content">
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function GitHubRepos() {
+  const [repos, setRepos] = useState<Repo[] | null>(null)
   const [error, setError] = useState('')
+
   useEffect(() => {
-    try { const c = JSON.parse(sessionStorage.getItem('repos') ?? 'null'); if (c) return set(c) } catch { /* no cache */ }
-    fetch('https://api.github.com/users/iamchairmano2/repos?sort=updated&per_page=6')
-      .then(r => { if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? 'GitHub rate limit reached.' : 'Could not load repositories.'); return r.json() })
-      .then((d: Repo[]) => { set(d); try { sessionStorage.setItem('repos', JSON.stringify(d)) } catch { /* ignore */ } })
-      .catch((e: Error) => setError(e.message))
+    const controller = new AbortController()
+    const cacheKey = 'prince-public-repos-v1'
+    try {
+      const cached = sessionStorage.getItem(cacheKey)
+      if (cached) {
+        const parsed = JSON.parse(cached) as Repo[]
+        if (Array.isArray(parsed)) {
+          setRepos(parsed)
+          return () => controller.abort()
+        }
+      }
+    } catch {
+      // Ignore unavailable or invalid browser cache.
+    }
+
+    fetch('https://api.github.com/users/iamchairmano2/repos?sort=updated&per_page=6', {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: controller.signal,
+    })
+      .then(response => {
+        if (!response.ok) throw new Error(response.status === 403 || response.status === 429
+          ? 'GitHub is temporarily limiting requests.'
+          : 'Repositories could not be loaded right now.')
+        return response.json() as Promise<Repo[]>
+      })
+      .then(data => {
+        const publicRepos = Array.isArray(data) ? data.filter(repo => repo && repo.html_url) : []
+        setRepos(publicRepos)
+        try { sessionStorage.setItem(cacheKey, JSON.stringify(publicRepos)) } catch {
+          // Caching is optional.
+        }
+      })
+      .catch(error => {
+        if (error instanceof Error && error.name !== 'AbortError') setError(error.message)
+      })
+
+    return () => controller.abort()
   }, [])
-  if (error) return <p>{error} <a className="underline" href={github}>View them on GitHub</a>.</p>
-  if (!repos) return <p>Loading repositories…</p>
-  if (!repos.length) return <p>No public repositories yet.</p>
-  return <ul className="space-y-3">{repos.map(r => <li key={r.id}><a className="text-sky-300 underline" href={r.html_url} rel="noopener noreferrer" target="_blank">{r.name}</a> <span className="text-slate-400">{r.language}</span><p>{r.description}</p></li>)}</ul>
+
+  if (error) return <p className="muted">{error} <a href={github} target="_blank" rel="noopener noreferrer">Browse GitHub instead</a>.</p>
+  if (!repos) return <p className="muted" aria-live="polite">Loading public repositories…</p>
+  if (!repos.length) return <p className="muted">No public repositories were found.</p>
+
+  return (
+    <div className="repo-list">
+      {repos.map(repo => (
+        <a className="repo-row" href={repo.html_url} key={repo.id} target="_blank" rel="noopener noreferrer">
+          <span>
+            <strong>{repo.name}</strong>
+            <small>{repo.description || 'Public repository'}</small>
+          </span>
+          <span className="repo-meta">{repo.language || 'Code'} ↗</span>
+        </a>
+      ))}
+    </div>
+  )
 }
 
 function Projects() {
-  const [tag, setTag] = useState('All')
-  return <>
-    <div className="mb-4 flex flex-wrap gap-2">{['All', ...new Set(projects.flatMap(p => p.tags))].map(t => <button key={t} aria-pressed={t === tag} onClick={() => setTag(t)} className="border-b-2 border-transparent py-2 pr-2 aria-pressed:border-blue-500 aria-pressed:text-sky-300">{t}</button>)}</div>
-    <div className="divide-y divide-blue-950">{projects.filter(p => tag === 'All' || p.tags.includes(tag)).map(p => <article key={p.name} className="py-5"><h3 className="text-2xl font-semibold">{p.name}</h3><p className="text-slate-300">{p.text}</p></article>)}</div>
-  </>
+  const [activeTag, setActiveTag] = useState('All')
+  const tags = ['All', ...new Set(projects.flatMap(project => project.tags))]
+  const visibleProjects = projects.filter(project => activeTag === 'All' || project.tags.includes(activeTag))
+
+  return (
+    <>
+      <div className="filters" aria-label="Filter projects">
+        {tags.map(tag => (
+          <button
+            className={activeTag === tag ? 'filter active' : 'filter'}
+            key={tag}
+            type="button"
+            aria-pressed={activeTag === tag}
+            onClick={() => setActiveTag(tag)}
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+      <div className="project-grid">
+        {visibleProjects.map((project, index) => (
+          <article className="project-card" key={project.name}>
+            <div className="project-card-top">
+              <span className="project-number">{String(index + 1).padStart(2, '0')}</span>
+              <span className="project-mark" aria-hidden="true">↗</span>
+            </div>
+            <h3>{project.name}</h3>
+            <p>{project.text}</p>
+            <div className="tag-list">
+              {project.tags.map(tag => <span className="tag" key={tag}>{tag}</span>)}
+            </div>
+            <span className="project-note">Project overview</span>
+          </article>
+        ))}
+      </div>
+      <div className="github-feature">
+        <div>
+          <p className="eyebrow">FROM MY GITHUB</p>
+          <h3>More work, in progress.</h3>
+          <p className="muted">A selection of recently updated public repositories.</p>
+        </div>
+        <a className="text-link" href={github} target="_blank" rel="noopener noreferrer">View GitHub profile ↗</a>
+      </div>
+      <GitHubRepos />
+    </>
+  )
 }
 
-function Terminal() {
-  const [log, setLog] = useState<string[]>(['Type help and press Enter.'])
-  const answers: Record<string, string> = {
-    help: 'help, about, skills, projects, github, contact, clear',
-    about: 'Prince Owusu, software developer and IT support technician in Ghana.',
-    skills: Object.values(skills).flat().join(', '),
-    projects: projects.map(p => p.name).join(', '), github, contact: email,
-  }
-  const run = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const input = e.currentTarget.elements.namedItem('cmd') as HTMLInputElement
-    const c = input.value.trim().toLowerCase(); input.value = ''
-    setLog(l => c === 'clear' ? [] : [...l, '$ ' + c, Object.hasOwn(answers, c) ? answers[c] : 'Unknown command. Type help.'])
-  }
-  return <form onSubmit={run} className="border-l-4 border-blue-500 bg-[#0b1634] p-5 font-mono text-sm">
-    <div aria-live="polite" className="max-h-60 overflow-auto break-words">{log.map((l, i) => <p key={i}>{l}</p>)}</div>
-    <label className="mt-2 flex gap-2">$<input name="cmd" aria-label="Terminal command" autoComplete="off" autoCapitalize="none" className="min-w-0 flex-1 bg-transparent" /></label>
-  </form>
-}
-
-function Contact() {
+function ContactForm() {
   const endpoint = import.meta.env.VITE_FORM_ENDPOINT as string | undefined
-  const [status, set] = useState('')
-  const send = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const form = e.currentTarget, data = new FormData(form)
-    if (!endpoint) { location.href = `mailto:${email}?subject=${encodeURIComponent(String(data.get('subject')))}&body=${encodeURIComponent(`${data.get('message')}\n\n${data.get('name')} (${data.get('email')})`)}`; return set('Your email app should open. Press send there.') }
-    set('Sending…')
-    try { const r = await fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } }); if (!r.ok) throw 0; form.reset(); set('Message sent.') }
-    catch { set('Not sent. Please email me directly.') }
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    if (String(data.get('_gotcha') || '').trim()) {
+      setStatus('Thanks. Your message has been received.')
+      form.reset()
+      return
+    }
+
+    if (!endpoint) {
+      const subject = encodeURIComponent(String(data.get('subject') || 'Portfolio enquiry'))
+      const body = encodeURIComponent(`${data.get('message')}\n\nFrom: ${data.get('name')} (${data.get('email')})`)
+      window.location.href = `mailto:${email}?subject=${subject}&body=${body}`
+      setStatus('Your email application should open. Send the message from there.')
+      return
+    }
+
+    setBusy(true)
+    setStatus('Sending your message…')
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        body: data,
+        headers: { Accept: 'application/json' },
+      })
+      if (!response.ok) throw new Error('Message could not be sent.')
+      form.reset()
+      setStatus('Message sent successfully. Thank you for reaching out.')
+    } catch {
+      setStatus(`Your message was not sent. Please email me directly at ${email}.`)
+    } finally {
+      setBusy(false)
+    }
   }
-  const field = 'mt-1 w-full rounded-md border border-blue-900 bg-[#0b1634] p-3'
-  return <form onSubmit={send} className="max-w-lg space-y-3">
-    {['name', 'email', 'subject'].map(n => <label key={n} className="block capitalize">{n}<input name={n} type={n === 'email' ? 'email' : 'text'} required maxLength={120} className={field} /></label>)}
-    <label className="block">Message<textarea name="message" required minLength={10} maxLength={2000} rows={5} className={field} /></label>
-    <input name="_gotcha" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-    <button className={btn}>{endpoint ? 'Send message' : 'Write email'}</button><p role="status">{status}</p>
-  </form>
+
+  return (
+    <form className="contact-form" onSubmit={submit}>
+      <div className="form-row">
+        <label>Name<input name="name" autoComplete="name" required maxLength={100} /></label>
+        <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+      </div>
+      <label>Subject<input name="subject" required maxLength={120} /></label>
+      <label>Message<textarea name="message" required minLength={10} maxLength={2000} rows={5} /></label>
+      <label className="honeypot" aria-hidden="true">Leave this field empty<input name="_gotcha" tabIndex={-1} autoComplete="off" /></label>
+      <div className="form-actions">
+        <button className="button button-dark" type="submit" disabled={busy}>{busy ? 'Sending…' : endpoint ? 'Send message ↗' : 'Write an email ↗'}</button>
+        <p className="form-status" role="status" aria-live="polite">{status}</p>
+      </div>
+    </form>
+  )
 }
 
-createRoot(document.getElementById('root')!).render(<div className="mx-auto max-w-5xl px-5">
-  <nav className="flex flex-wrap gap-x-4 gap-y-1 py-4 text-sm">{['about', 'skills', 'projects', 'photos', 'education', 'services', 'contact'].map(i => <a key={i} href={'#' + i} className="py-2 capitalize hover:text-sky-300">{i}</a>)}</nav>
-  <main>
-    <header className="grid items-end gap-10 py-14 lg:grid-cols-[1.3fr_1fr]"><div>
-      <img src="https://github.com/iamchairmano2.png?size=400" alt="Portrait of Prince Owusu" width={160} height={160} className="mb-6 h-40 w-40 rounded-full border-4 border-blue-500 object-cover" />
-      <h1 className="text-7xl font-extrabold leading-[0.9] tracking-tight sm:text-9xl">Prince<br />Owusu</h1>
-      <p className="mt-3 text-xl text-sky-300">Software Developer &amp; IT Support Technician</p>
-      <p className="mt-4 text-slate-300">Building technology. Solving problems. Creating possibilities. Based in Accra, I build websites and fix computers.</p>
-      <div className="mt-8 flex flex-wrap gap-3"><a className={btn + ' bg-blue-600'} href="#projects">View my projects</a><a className={btn} href="#contact">Contact me</a><a className={btn} href={whatsapp}>WhatsApp me</a></div>
-      <p className="mt-6 flex gap-5 underline"><a href={github}>GitHub</a><a href={linkedin}>LinkedIn</a></p></div>
-      <Terminal />
-    </header>
-    <S id="about" title="About me"><p>I’m an IT student at UPSA in Accra who builds websites and software. I’m interested in web technologies, troubleshooting, networking, IT infrastructure and cybersecurity fundamentals, and I like turning everyday problems into working tools.</p></S>
-    <S id="skills" title="Skills"><dl className="grid gap-4 sm:grid-cols-2">{Object.entries(skills).map(([k, v]) => <div key={k}><dt className="font-semibold text-sky-300">{k}</dt><dd>{v.join(', ')}</dd></div>)}</dl></S>
-    <S id="projects" title="Projects"><Projects /><h3 className="mb-3 mt-8 text-lg font-semibold">Recently updated on GitHub</h3><Repos /></S>
-    <S id="photos" title="Photos"><div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">{['Prince in a black suit', 'Prince taking a selfie by a door'].map((alt, i) => <img key={alt} src={`/photos/${i + 1}.jpg`} alt={alt} loading="lazy" className="h-96 w-full bg-[#0b1634] object-contain" />)}</div></S>
-    <S id="education" title="Education and certifications"><ul className="list-disc space-y-2 pl-5">{learning.map(x => <li key={x}>{x}</li>)}</ul></S>
-    <S id="services" title="Services"><ul className="list-disc pl-5">{services.map(x => <li key={x}>{x}</li>)}</ul></S>
-    <S id="contact" title="Contact"><ul className="mb-8 space-y-2 break-words text-lg underline"><li><a href={whatsapp}>Chat with me on WhatsApp</a></li><li><a href={"mailto:" + email}>{email}</a></li><li><a href={linkedin}>LinkedIn: Prince Owusu</a></li></ul><Contact /></S>
-  </main>
-</div>)
+function App() {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const navItems = [
+    ['about', 'About'],
+    ['experience', 'Experience'],
+    ['projects', 'Projects'],
+    ['education', 'Education'],
+    ['contact', 'Contact'],
+  ]
+
+  useEffect(() => {
+    document.body.classList.toggle('menu-open', menuOpen)
+    return () => document.body.classList.remove('menu-open')
+  }, [menuOpen])
+
+  return (
+    <>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <div className="site-shell">
+        <nav className="topbar" aria-label="Main navigation">
+          <a className="brand" href="#home"><span className="brand-dot" />Prince Owusu</a>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation"
+            onClick={() => setMenuOpen(open => !open)}
+          >
+            <span /><span />
+          </button>
+          <div id="primary-navigation" className={menuOpen ? 'nav-links open' : 'nav-links'}>
+            {navItems.map(([id, label]) => (
+              <a href={`#${id}`} key={id} onClick={() => setMenuOpen(false)}>{label}</a>
+            ))}
+            <a className="nav-contact" href="#contact" onClick={() => setMenuOpen(false)}>Get in touch ↗</a>
+          </div>
+        </nav>
+
+        <main id="main">
+          <header className="hero" id="home">
+            <div className="hero-copy">
+              <p className="eyebrow"><span className="status-dot" /> Ghana <span className="eyebrow-separator">/</span> Software Developer &amp; IT Support Technician</p>
+              <h1>Prince<br /><em>Owusu.</em></h1>
+              <p className="hero-intro">I’m an IT student at UPSA who enjoys building practical software, supporting people with technology, and learning how systems work. I’m focused on growing my skills and creating useful solutions.</p>
+              <div className="hero-actions">
+                <a className="button button-dark" href="#projects">Explore my work ↗</a>
+                <a className="button button-light" href="#contact">Get in touch</a>
+              </div>
+              <div className="social-links">
+                <a href={github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                <a href={linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+              </div>
+            </div>
+            <div className="hero-visual">
+              <div className="portrait-frame">
+                <img
+                  src="https://github.com/iamchairmano2.png?size=640"
+                  alt="Prince Owusu"
+                  width="640"
+                  height="640"
+                  fetchPriority="high"
+                />
+              </div>
+              <p className="image-caption">01 / A little introduction</p>
+            </div>
+          </header>
+
+          <Section id="about" number="01" eyebrow="About" title="A bit about me">
+            <p className="section-lead">I’m studying Information Technology at the University of Professional Studies, Accra (UPSA). I’m interested in software development, web technologies, troubleshooting, networking, IT infrastructure and cybersecurity fundamentals. I enjoy building practical solutions and learning by working through real problems.</p>
+            <div className="skill-chips">
+              {Object.entries(skills).flatMap(([group, values]) => values.map(skill => (
+                <span className="skill-chip" key={`${group}-${skill}`}>{skill}</span>
+              )))}
+            </div>
+          </Section>
+
+          <Section id="experience" number="02" eyebrow="Experience" title="Areas of focus">
+            <div className="timeline">
+              <article className="timeline-row">
+                <p className="timeline-label">Current</p>
+                <div><h3>Information Technology Student</h3><p>University of Professional Studies, Accra (UPSA)</p></div>
+              </article>
+              <article className="timeline-row">
+                <p className="timeline-label">Software</p>
+                <div><h3>Software &amp; Web Development</h3><p>Building websites and exploring practical software solutions with modern development tools.</p></div>
+              </article>
+              <article className="timeline-row">
+                <p className="timeline-label">IT support</p>
+                <div><h3>IT Support &amp; Troubleshooting</h3><p>Interested in computer support, operating systems, networking and practical technical problem-solving.</p></div>
+              </article>
+            </div>
+          </Section>
+
+          <Section id="projects" number="03" eyebrow="Selected work" title="Projects">
+            <p className="section-lead section-intro">A selection of projects and concepts I’ve worked on. Project details and repository links are added as they become available.</p>
+            <Projects />
+          </Section>
+
+          <Section id="education" number="04" eyebrow="Learning" title="Education &amp; training">
+            <div className="timeline">
+              {learning.map((item, index) => (
+                <article className="timeline-row" key={item}>
+                  <p className="timeline-label">{index === 0 ? 'Education' : 'Training'}</p>
+                  <div><h3>{item}</h3></div>
+                </article>
+              ))}
+            </div>
+          </Section>
+
+          <Section id="services" number="05" eyebrow="What I do" title="Services">
+            <div className="service-grid">
+              {services.map((service, index) => (
+                <article className="service-card" key={service}>
+                  <span>0{index + 1}</span>
+                  <h3>{service}</h3>
+                  <p>Practical, clear and reliable technology support tailored to the task.</p>
+                </article>
+              ))}
+            </div>
+          </Section>
+
+          <Section id="contact" number="06" eyebrow="Say hello" title="Let’s work on something useful.">
+            <div className="contact-layout">
+              <div className="contact-details">
+                <p className="section-lead">Have a project, a technical question or an opportunity to discuss? Send me a message.</p>
+                <a href={`mailto:${email}`}>{email} ↗</a>
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+                <a href={linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+                <a href={github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              </div>
+              <ContactForm />
+            </div>
+          </Section>
+        </main>
+
+        <footer className="footer">
+          <span>© {new Date().getFullYear()} Prince Owusu</span>
+          <span>Designed with care. Built for the web.</span>
+          <a href="#home">Back to top ↑</a>
+        </footer>
+      </div>
+    </>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(<App />)
