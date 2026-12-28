@@ -305,8 +305,8 @@ function App() {
             <div className="hero-visual">
               <div className="portrait-frame">
                 <img
-                  src="https://github.com/iamchairmano2.png?size=640"
-                  alt="Prince Owusu"
+                  src="/logo.png"
+                  alt="iamchairmano logo"
                   width="640"
                   height="640"
                   fetchPriority="high"
