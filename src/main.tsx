@@ -140,7 +140,6 @@ function Projects() {
           <article className="project-card" key={project.name}>
             <div className="project-card-top">
               <span className="project-number">{String(index + 1).padStart(2, '0')}</span>
-              <span className="project-mark" aria-hidden="true">↗</span>
             </div>
             <h3>{project.name}</h3>
             <p>{project.text}</p>
@@ -152,7 +151,7 @@ function Projects() {
                 {project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer" aria-label={`${project.name} live demo (opens in a new tab)`}>Live demo ↗</a>}
                 {repoUrl && <a href={repoUrl} target="_blank" rel="noopener noreferrer" aria-label={`${project.name} source code (opens in a new tab)`}>GitHub code ↗</a>}
               </p>
-            ) : <span className="project-note">Repository link not found yet</span>}
+            ) : null}
           </article>
           )
         })}
