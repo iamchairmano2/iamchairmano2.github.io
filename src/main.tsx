@@ -1,10 +1,9 @@
 import NetworkLab from './NetworkLab'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { email, github, linkedin, skills, projects, learning, services, cvUrl, certificateLinks } from './data'
+import { email, whatsapp, github, linkedin, cvUrl, skills, projects, learning, services, certificateLinks } from './data'
 import './index.css'
 
-const whatsapp = 'https://wa.me/233543588234'
 
 type Repo = {
   id: number
@@ -101,6 +100,19 @@ function GitHubRepos() {
 
 function Projects() {
   const [activeTag, setActiveTag] = useState('All')
+  const [projectRepos, setProjectRepos] = useState<Repo[]>([])
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('https://api.github.com/users/iamchairmano2/repos?per_page=100', {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: controller.signal,
+    })
+      .then(response => response.ok ? response.json() as Promise<Repo[]> : [])
+      .then(data => setProjectRepos(Array.isArray(data) ? data.filter(repo => repo && repo.html_url) : []))
+      .catch(() => setProjectRepos([]))
+    return () => controller.abort()
+  }, [])
+  const normalizeRepoName = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '')
   const tags = ['All', ...new Set(projects.flatMap(project => project.tags))]
   const visibleProjects = projects.filter(project => activeTag === 'All' || project.tags.includes(activeTag))
 
@@ -121,7 +133,10 @@ function Projects() {
       </div>
       <p className="sr-only" role="status">{visibleProjects.length} projects shown</p>
       <div className="project-grid">
-        {visibleProjects.map((project, index) => (
+        {visibleProjects.map((project, index) => {
+          const matchingRepo = projectRepos.find(repo => normalizeRepoName(repo.name) === normalizeRepoName(project.name))
+          const repoUrl = project.repo || matchingRepo?.html_url
+          return (
           <article className="project-card" key={project.name}>
             <div className="project-card-top">
               <span className="project-number">{String(index + 1).padStart(2, '0')}</span>
@@ -132,14 +147,15 @@ function Projects() {
             <div className="tag-list">
               {project.tags.map(tag => <span className="tag" key={tag}>{tag}</span>)}
             </div>
-            {project.demo || project.repo ? (
+            {project.demo || repoUrl ? (
               <p className="card-links">
                 {project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer" aria-label={`${project.name} live demo (opens in a new tab)`}>Live demo ↗</a>}
-                {project.repo && <a href={project.repo} target="_blank" rel="noopener noreferrer" aria-label={`${project.name} source code (opens in a new tab)`}>Code ↗</a>}
+                {repoUrl && <a href={repoUrl} target="_blank" rel="noopener noreferrer" aria-label={`${project.name} source code (opens in a new tab)`}>GitHub code ↗</a>}
               </p>
-            ) : <span className="project-note">Project overview</span>}
+            ) : <span className="project-note">Repository link not found yet</span>}
           </article>
-        ))}
+          )
+        })}
       </div>
       <div className="github-feature">
         <div>
@@ -179,10 +195,8 @@ function ContactForm() {
     }
 
     if (!endpoint) {
-      const subject = encodeURIComponent(String(data.get('subject') || 'Portfolio enquiry'))
-      const body = encodeURIComponent(`${data.get('message')}\n\nFrom: ${data.get('name')} (${data.get('email')})`)
-      window.location.href = `mailto:${email}?subject=${subject}&body=${body}`
-      setStatus('Your email application should open. Send the message from there.')
+      window.location.href = `mailto:${email}?subject=${encodeURIComponent(String(data.get('subject')))}&body=${encodeURIComponent(`${data.get('message')}\n\n${data.get('name')} (${data.get('email')})`)}`
+      setStatus(`Your email app should open. Press send there, or write to ${email}.`)
       return
     }
 
@@ -204,7 +218,7 @@ function ContactForm() {
       form.reset()
       setStatus('Message sent successfully. Thank you for reaching out.')
     } catch {
-      setStatus(`Your message was not sent. Please email me directly at ${email}.`)
+      setStatus('Your message was not sent. Please try again later.')
     } finally {
       setBusy(false)
     }
@@ -220,7 +234,7 @@ function ContactForm() {
       <label>Message<textarea name="message" required minLength={10} maxLength={2000} rows={5} /></label>
       <label className="honeypot" aria-hidden="true">Leave this field empty<input name="_gotcha" tabIndex={-1} autoComplete="off" /></label>
       <div className="form-actions">
-        <button className="button button-dark" type="submit" disabled={busy}>{busy ? 'Sending…' : endpoint ? 'Send message ↗' : 'Write an email ↗'}</button>
+        <button className="button button-dark" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send message ↗'}</button>
         <p className="form-status" role="status" aria-live="polite">{status}</p>
       </div>
     </form>
@@ -281,7 +295,8 @@ function App() {
               <div className="hero-actions">
                 <a className="button button-dark" href="#projects">Explore my work ↗</a>
                 <a className="button button-light" href="#contact">Get in touch</a>
-                {cvUrl && <a className="button button-light" href={cvUrl} download="Prince-Owusu-CV.pdf">Download CV ↓</a>}
+                <a className="button button-light" href={cvUrl} download="Prince-Owusu-CV.pdf">Download CV ↓</a>
+ 
               </div>
               <div className="social-links">
                 <a href={github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -365,8 +380,8 @@ function App() {
             <div className="contact-layout">
               <div className="contact-details">
                 <p className="section-lead">Have a project, a technical question or an opportunity to discuss? Send me a message.</p>
-                <a href={`mailto:${email}`}>{email} ↗</a>
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+                <a href={`mailto:${email}`}>{email}</a>
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a>
                 <a href={linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
                 <a href={github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
               </div>

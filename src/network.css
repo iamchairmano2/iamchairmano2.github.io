@@ -1,14 +1,32 @@
-.lab { margin: 0 0 4rem; padding: clamp(1.2rem, 4vw, 2.5rem); background: #0b1622; color: #e8f1f8; border-radius: 16px; }
+.lab { margin: 0 0 4rem; padding: clamp(1.2rem, 4vw, 2.5rem); background: #0b151d; color: #e5edf2; border: 1px solid #203b43; border-radius: 10px; box-shadow: 0 20px 70px rgba(0,0,0,.22); }
 .lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; }
-.lab h2 { margin: 0; }
-.lab button { background: none; color: inherit; border: 1px solid #5b7790; border-radius: 99px; padding: .55rem 1rem; cursor: pointer; }
-.lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1.5rem; align-items: center; }
-.lab svg { width: 100%; }
-.lab .link { stroke: #35506a; stroke-width: 2; fill: none; }
-.lab .link.down { stroke: #ff6b6b; stroke-dasharray: 6 6; }
-.lab .packet { fill: #5ee6a8; }
-.lab .node rect { fill: #13283c; stroke: #5ee6a8; }
-.lab .node.down rect { stroke: #ff6b6b; }
-.lab .node text { fill: #e8f1f8; font-size: 12px; text-anchor: middle; }
-.lab-log { list-style: none; margin: 0; padding: 0; min-height: 15rem; font: .8rem/1.6 ui-monospace, Consolas, monospace; color: #9fe8c4; }
-.lab-log li { padding: .35rem 0; border-bottom: 1px solid #1d354b; white-space: pre-wrap; }
+.lab h2 { margin: 0; color: #e5edf2; }
+.terminal-kicker { margin: 0 0 .5rem; color: #64f0b0; font: .66rem/1.4 ui-monospace, Consolas, monospace; letter-spacing: .13em; }
+.terminal-state { display: inline-flex; align-items: center; gap: .5rem; color: #64f0b0; font: .65rem ui-monospace, Consolas, monospace; letter-spacing: .08em; }
+.terminal-state i { width: 7px; height: 7px; border-radius: 50%; background: #64f0b0; box-shadow: 0 0 10px #64f0b0; }
+.lab-description { color: #9aaab5; font-size: .88rem; margin: .8rem 0 1.2rem; }
+.terminal-window { overflow: hidden; border: 1px solid #29414c; border-radius: 7px; background: #060c11; }
+.terminal-bar { display: flex; align-items: center; justify-content: space-between; gap: .8rem; min-height: 43px; padding: .55rem .8rem; background: #101d26; border-bottom: 1px solid #20313c; color: #9aaab5; font: .68rem ui-monospace, Consolas, monospace; }
+.terminal-lights { display: flex; gap: 5px; }
+.terminal-lights i { width: 8px; height: 8px; border-radius: 50%; background: #435761; }
+.terminal-lights i:first-child { background: #f07178; }
+.terminal-lights i:nth-child(2) { background: #e9c46a; }
+.terminal-lights i:nth-child(3) { background: #64f0b0; }
+.terminal-bar button, .terminal-input-row button { border: 1px solid #31505b; background: transparent; color: #a9bac4; padding: .35rem .6rem; border-radius: 4px; cursor: pointer; font: .68rem ui-monospace, Consolas, monospace; }
+.terminal-bar button:hover, .terminal-input-row button:hover { border-color: #64f0b0; color: #64f0b0; }
+.terminal-output { min-height: 230px; max-height: 330px; overflow: auto; padding: 1rem 1.1rem; font: .78rem/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.terminal-line { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; animation: terminal-line-in .22s ease-out both; }
+.terminal-line.command { color: #64f0b0; margin-top: .45rem; }
+.terminal-line.output { color: #c3d0d7; }
+.terminal-line.success { color: #83e8bb; }
+.terminal-line.muted { color: #718692; }
+.terminal-cursor { color: #64f0b0; margin: .1rem 0 0; animation: cursor-blink 1s steps(2, start) infinite; }
+.terminal-input-row { display: flex; align-items: center; gap: .7rem; padding: .7rem 1rem; border-top: 1px solid #20313c; background: #0b141b; }
+.terminal-input-row label { color: #64f0b0; font: .85rem ui-monospace, Consolas, monospace; }
+.terminal-input-row input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #e5edf2; font: .76rem ui-monospace, Consolas, monospace; }
+.terminal-input-row input::placeholder { color: #647782; }
+.terminal-input-row input:focus-visible { outline: 1px solid #64f0b0; outline-offset: 3px; }
+.terminal-footnote { color: #718692; font: .68rem/1.6 ui-monospace, Consolas, monospace; margin: .8rem 0 0; }
+@keyframes terminal-line-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 520px) { .terminal-bar { flex-wrap: wrap; } .terminal-bar > span { flex: 1; } .terminal-output { padding: .8rem; font-size: .7rem; } .terminal-input-row { gap: .45rem; padding: .65rem .75rem; } }
+@media (prefers-reduced-motion: reduce) { .terminal-cursor { animation: none; } }

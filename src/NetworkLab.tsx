@@ -1,59 +1,130 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import './network.css'
 
-const steps = [
-  'ticket   Laptop cannot reach the internet',
-  '$ ipconfig            169.254.x.x, no DHCP lease',
-  '$ check switch port   link light is off',
-  '> reseat cable        link is up',
-  '$ ipconfig /renew     192.168.1.24',
-  '$ ping 8.8.8.8        reply received. Ticket closed',
+type Line = { kind: 'command' | 'output' | 'success' | 'muted'; text: string }
+
+const starterLines: Line[] = [
+  { kind: 'muted', text: 'NETWORK LAB // SIMULATION MODE' },
+  { kind: 'output', text: 'This terminal uses sample data. It does not run commands on your device.' },
+  { kind: 'output', text: 'Type help to see the available demo commands.' },
 ]
-const nodes = [
-  { x: 180, y: 34, name: 'Internet' }, { x: 180, y: 108, name: 'Router' }, { x: 180, y: 182, name: 'Switch' },
-  { x: 48, y: 262, name: 'Server' }, { x: 136, y: 262, name: 'PC' }, { x: 224, y: 262, name: 'Wi-Fi' }, { x: 312, y: 262, name: 'Laptop' },
+
+const commandHelp = [
+  'help       show available commands',
+  'ipconfig   display a sample IP configuration',
+  'ping       simulate a connectivity check',
+  'nslookup   show a sample DNS lookup',
+  'tracert    display a sample route',
+  'netstat    show sample network connections',
+  'clear      clear the terminal output',
 ]
-const links = ['M180 34V108', 'M180 108V182', 'M180 182L48 262', 'M180 182L136 262', 'M180 182L224 262', 'M180 182L312 262']
+
+function runCommand(raw: string): Line[] {
+  const command = raw.trim().toLowerCase()
+  if (!command) return []
+  if (command === 'help') return commandHelp.map(text => ({ kind: 'output', text }))
+  if (command === 'ipconfig' || command === 'ipconfig /all') return [
+    { kind: 'output', text: 'Ethernet adapter Ethernet:' },
+    { kind: 'output', text: '   IPv4 Address . . . . . . . . . : 192.168.1.24 (sample)' },
+    { kind: 'output', text: '   Subnet Mask  . . . . . . . . . : 255.255.255.0' },
+    { kind: 'output', text: '   Default Gateway . . . . . . . : 192.168.1.1' },
+  ]
+  if (command.startsWith('ping')) return [
+    { kind: 'output', text: 'Pinging 8.8.8.8 with 32 bytes of data (simulated):' },
+    { kind: 'success', text: 'Reply from 8.8.8.8: bytes=32 time=24ms TTL=117' },
+    { kind: 'success', text: 'Demo result: 4 sent, 4 received, 0% loss.' },
+  ]
+  if (command.startsWith('nslookup')) return [
+    { kind: 'output', text: 'Server:  resolver.example (sample)' },
+    { kind: 'success', text: 'Name resolves successfully in this demonstration.' },
+    { kind: 'muted', text: 'No live DNS request was made.' },
+  ]
+  if (command.startsWith('tracert') || command.startsWith('traceroute')) return [
+    { kind: 'output', text: 'Tracing a sample route to example.net:' },
+    { kind: 'output', text: '  1    2 ms    192.168.1.1' },
+    { kind: 'output', text: '  2   12 ms    10.0.0.1' },
+    { kind: 'success', text: '  3   24 ms    example.net (sample route)' },
+  ]
+  if (command === 'netstat' || command === 'netstat -an') return [
+    { kind: 'output', text: 'Proto   Local Address       Foreign Address      State' },
+    { kind: 'output', text: 'TCP     192.168.1.24:51520   93.184.216.34:443     ESTABLISHED' },
+    { kind: 'muted', text: 'Sample connection only.' },
+  ]
+  return [{ kind: 'muted', text: `Command not found: ${raw}. Type help for demo commands.` }]
+}
 
 export default function NetworkLab() {
-  const svg = useRef<SVGSVGElement>(null)
-  const [step, setStep] = useState(0)
-  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const fixed = step >= 3
+  const [lines, setLines] = useState<Line[]>(starterLines)
+  const [command, setCommand] = useState('')
+  const [running, setRunning] = useState(true)
+  const outputRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (!playing) { svg.current?.pauseAnimations(); return }
-    svg.current?.unpauseAnimations()
-    const timer = window.setInterval(() => setStep(s => (s + 1) % steps.length), 2200)
+    if (!running || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => {
+      setLines(current => current.length > 3 ? current : [
+        ...current,
+        { kind: 'success', text: '● Network status: demo environment online' },
+      ])
+    }, 3200)
     return () => window.clearInterval(timer)
-  }, [playing])
+  }, [running])
+
+  useEffect(() => {
+    outputRef.current?.scrollTo({ top: outputRef.current.scrollHeight, behavior: 'smooth' })
+  }, [lines])
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const value = command.trim()
+    if (!value) return
+    if (value.toLowerCase() === 'clear') {
+      setLines([])
+      setCommand('')
+      return
+    }
+    setLines(current => [...current, { kind: 'command', text: `$ ${value}` }, ...runCommand(value)])
+    setCommand('')
+  }
 
   return (
     <section className="lab" aria-labelledby="lab-title">
       <div className="lab-head">
-        <h2 id="lab-title">Network and IT support lab</h2>
-        <button type="button" onClick={() => setPlaying(p => !p)}>{playing ? 'Pause' : 'Play'} animation</button>
+        <div>
+          <p className="terminal-kicker">INTERACTIVE DEMO / 01</p>
+          <h2 id="lab-title">Network command terminal</h2>
+        </div>
+        <span className="terminal-state"><i /> {running ? 'SYSTEM ONLINE' : 'PAUSED'}</span>
       </div>
-      <p>A simulated support ticket, from fault to fix.</p>
-      <div className="lab-grid">
-        <svg ref={svg} viewBox="0 0 360 300" role="img" aria-label={`Network diagram. The laptop connection is ${fixed ? 'working' : 'down'}.`}>
-          {links.map((d, i) => <path key={d} d={d} className={i === 5 && !fixed ? 'link down' : 'link'} />)}
-          {links.map((d, i) => (i < 5 || fixed) && (
-            <circle key={d} r="4" className="packet">
-              <animateMotion dur="2s" begin={`${i * 0.3}s`} repeatCount="indefinite" path={d} />
-            </circle>
-          ))}
-          {nodes.map((n, i) => (
-            <g key={n.name} className={i === 6 && !fixed ? 'node down' : 'node'}>
-              <rect x={n.x - 36} y={n.y - 17} width="72" height="34" rx="6" />
-              <text x={n.x} y={n.y + 4}>{n.name}</text>
-            </g>
-          ))}
-        </svg>
-        <ol className="lab-log">
-          {steps.slice(0, playing ? step + 1 : steps.length).map(line => <li key={line}>{line}</li>)}
-        </ol>
+      <p className="lab-description">Explore common networking commands in a safe, simulated environment.</p>
+      <div className="terminal-window">
+        <div className="terminal-bar">
+          <div className="terminal-lights"><i /><i /><i /></div>
+          <span>chairmano@network-lab: ~</span>
+          <button type="button" onClick={() => setRunning(value => !value)}>{running ? 'Pause status' : 'Resume status'}</button>
+        </div>
+        <div className="terminal-output" ref={outputRef} aria-live="polite">
+          {lines.map((line, index) => <p className={`terminal-line ${line.kind}`} key={`${index}-${line.text}`}>{line.text}</p>)}
+          <p className="terminal-cursor" aria-hidden="true">▌</p>
+        </div>
+        <form className="terminal-input-row" onSubmit={submit}>
+          <label htmlFor="terminal-command">$</label>
+          <input
+            id="terminal-command"
+            ref={inputRef}
+            value={command}
+            onChange={event => setCommand(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={100}
+            placeholder="Type a command, e.g. ipconfig"
+            aria-label="Enter a simulated networking command"
+          />
+          <button type="submit">Run ↵</button>
+        </form>
       </div>
+      <p className="terminal-footnote">Demo only — commands display sample output and never access your computer or network.</p>
     </section>
   )
 }

@@ -1,9 +1,9 @@
 // Edit this file to update the site.
-export const email = 'littleprim81@gmail.com'
 export const github = 'https://github.com/iamchairmano2'
 export const linkedin = 'https://www.linkedin.com/in/prince-owusu-b251623a3'
-// CV: put your PDF at public/cv.pdf, then set this to '/cv.pdf'.
-export const cvUrl: string = '/cv.pdf'
+export const email = 'littleprim81@gmail.com'
+export const whatsapp = 'https://wa.me/233543588234'
+export const cvUrl = '/cv.pdf'
 export const skills: Record<string, string[]> = {
   'Web development': ['HTML', 'CSS', 'JavaScript', 'Flask'],
   'Programming': ['Python', 'C++ (growing)'],
