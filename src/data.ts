@@ -12,7 +12,7 @@ export const skills: Record<string, string[]> = {
 }
 // Add demo: 'https://...' or repo: 'https://...' to a project to show its link.
 export const projects: { name: string; text: string; tags: string[]; demo?: string; repo?: string }[] = [
-  { name: 'CyberShieldGH', text: 'Cybersecurity awareness platform.', tags: ['Security', 'Web'] },
+  { name: 'CyberShieldGH', demo: 'https://iamchairmano2.github.io/cybertry/', text: 'Cybersecurity awareness platform.', tags: ['Security', 'Web'] },
   { name: "Chairmano's Frozen Food", text: 'E-commerce site for a frozen food business.', tags: ['Web'] },
   { name: 'Eastside', text: 'Storefront for a streetwear brand.', tags: ['Web'] },
   { name: 'Creamy Tastes', text: 'Website for a yogurt brand.', tags: ['Web'] },
