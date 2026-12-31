@@ -1,32 +1,175 @@
-.lab { margin: 0 0 4rem; padding: clamp(1.2rem, 4vw, 2.5rem); background: #0b151d; color: #e5edf2; border: 1px solid #203b43; border-radius: 10px; box-shadow: 0 20px 70px rgba(0,0,0,.22); }
-.lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; }
-.lab h2 { margin: 0; color: #e5edf2; }
-.terminal-kicker { margin: 0 0 .5rem; color: #64f0b0; font: .66rem/1.4 ui-monospace, Consolas, monospace; letter-spacing: .13em; }
-.terminal-state { display: inline-flex; align-items: center; gap: .5rem; color: #64f0b0; font: .65rem ui-monospace, Consolas, monospace; letter-spacing: .08em; }
-.terminal-state i { width: 7px; height: 7px; border-radius: 50%; background: #64f0b0; box-shadow: 0 0 10px #64f0b0; }
-.lab-description { color: #9aaab5; font-size: .88rem; margin: .8rem 0 1.2rem; }
-.terminal-window { overflow: hidden; border: 1px solid #29414c; border-radius: 7px; background: #060c11; }
-.terminal-bar { display: flex; align-items: center; justify-content: space-between; gap: .8rem; min-height: 43px; padding: .55rem .8rem; background: #101d26; border-bottom: 1px solid #20313c; color: #9aaab5; font: .68rem ui-monospace, Consolas, monospace; }
-.terminal-lights { display: flex; gap: 5px; }
-.terminal-lights i { width: 8px; height: 8px; border-radius: 50%; background: #435761; }
-.terminal-lights i:first-child { background: #f07178; }
-.terminal-lights i:nth-child(2) { background: #e9c46a; }
-.terminal-lights i:nth-child(3) { background: #64f0b0; }
-.terminal-bar button, .terminal-input-row button { border: 1px solid #31505b; background: transparent; color: #a9bac4; padding: .35rem .6rem; border-radius: 4px; cursor: pointer; font: .68rem ui-monospace, Consolas, monospace; }
-.terminal-bar button:hover, .terminal-input-row button:hover { border-color: #64f0b0; color: #64f0b0; }
-.terminal-output { min-height: 230px; max-height: 330px; overflow: auto; padding: 1rem 1.1rem; font: .78rem/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; }
-.terminal-line { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; animation: terminal-line-in .22s ease-out both; }
-.terminal-line.command { color: #64f0b0; margin-top: .45rem; }
-.terminal-line.output { color: #c3d0d7; }
-.terminal-line.success { color: #83e8bb; }
-.terminal-line.muted { color: #718692; }
-.terminal-cursor { color: #64f0b0; margin: .1rem 0 0; animation: cursor-blink 1s steps(2, start) infinite; }
-.terminal-input-row { display: flex; align-items: center; gap: .7rem; padding: .7rem 1rem; border-top: 1px solid #20313c; background: #0b141b; }
-.terminal-input-row label { color: #64f0b0; font: .85rem ui-monospace, Consolas, monospace; }
-.terminal-input-row input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #e5edf2; font: .76rem ui-monospace, Consolas, monospace; }
-.terminal-input-row input::placeholder { color: #647782; }
-.terminal-input-row input:focus-visible { outline: 1px solid #64f0b0; outline-offset: 3px; }
-.terminal-footnote { color: #718692; font: .68rem/1.6 ui-monospace, Consolas, monospace; margin: .8rem 0 0; }
-@keyframes terminal-line-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width: 520px) { .terminal-bar { flex-wrap: wrap; } .terminal-bar > span { flex: 1; } .terminal-output { padding: .8rem; font-size: .7rem; } .terminal-input-row { gap: .45rem; padding: .65rem .75rem; } }
-@media (prefers-reduced-motion: reduce) { .terminal-cursor { animation: none; } }
+﻿/* Network Lab */
+.netlab-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 28px;
+  align-items: start;
+}
+.netlab .section-head { margin-bottom: 30px; }
+
+.terminal-window {
+  border: 1px solid #284050;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #070d12;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+}
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 10px 16px;
+  background: #111c25;
+  border-bottom: 1px solid #1f3140;
+}
+.terminal-lights { display: flex; gap: 7px; }
+.terminal-lights span { width: 10px; height: 10px; border-radius: 50%; background: #3a4b58; }
+.terminal-lights span:nth-child(1) { background: #ee6a6a; }
+.terminal-lights span:nth-child(2) { background: #f2c76b; }
+.terminal-lights span:nth-child(3) { background: #68dd9f; }
+.terminal-bar-title {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.72rem;
+  color: #9aabb8;
+  margin-right: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.terminal-bar-btn {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.67rem;
+  color: #a9bac7;
+  padding: 7px 10px;
+  border: 1px solid #2d4352;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.terminal-bar-btn:hover { color: #7cc8ff; border-color: #3f6a86; }
+
+.terminal-output {
+  min-height: 300px;
+  max-height: 380px;
+  overflow: auto;
+  padding: 20px 20px 16px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.78rem;
+  line-height: 1.75;
+  overscroll-behavior: contain;
+}
+.term-line { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.term-command { color: #cfe9ff; margin-top: 14px; }
+.term-command:first-child { margin-top: 0; }
+.term-output { color: #aebfcb; }
+.term-success { color: #8fe3ba; }
+.term-muted { color: #708494; }
+.term-accent { color: #64f0b0; font-weight: 600; }
+
+.terminal-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-top: 1px solid #1d2f3d;
+  background: #0b131a;
+}
+.terminal-prompt-label { flex-shrink: 0; }
+.terminal-prompt-label .t-prompt {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.76rem;
+  color: #64f0b0;
+  white-space: nowrap;
+}
+.terminal-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.78rem;
+  color: #e7eef5;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.terminal-input::placeholder { color: #5e7282; }
+.terminal-run {
+  padding: 10px 14px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #062013;
+  background: #64f0b0;
+  border: 1px solid #64f0b0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  flex-shrink: 0;
+}
+.terminal-run:hover { background: #7af5bd; transform: translateY(-1px); }
+.terminal-run:active { transform: translateY(0); }
+
+.terminal-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 0.74rem;
+  line-height: 1.7;
+  color: #7f93a3;
+}
+.footnote-dot { width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: #64f0b0; flex-shrink: 0; box-shadow: 0 0 0 3px rgba(100,240,176,0.08); }
+
+.netlab-side { padding: 6px 0; }
+.netlab-side-label {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.67rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9aaab8;
+  margin-bottom: 16px;
+}
+.netlab-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.netlab-chip {
+  padding: 10px 13px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.72rem;
+  color: #c5d7e4;
+  background: rgba(124, 200, 255, 0.04);
+  border: 1px solid #243746;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+.netlab-chip:hover {
+  color: #eaf4fb;
+  border-color: #3a5a70;
+  background: rgba(124, 200, 255, 0.08);
+  transform: translateY(-1px);
+}
+.netlab-note {
+  margin-top: 28px;
+  padding: 22px;
+  border: 1px solid #1d2a36;
+  background: rgba(15, 21, 28, 0.55);
+  border-radius: 8px;
+}
+.netlab-note-title { font-size: 0.9rem; font-weight: 700; color: #e7eef5; margin-bottom: 10px; }
+.netlab-note-text { font-size: 0.84rem; line-height: 1.8; color: #9aaab8; }
+
+@media (max-width: 980px) {
+  .netlab-layout { grid-template-columns: 1fr; }
+  .netlab-side { padding-top: 4px; }
+}
+@media (max-width: 640px) {
+  .terminal-output { min-height: 240px; max-height: 320px; padding: 16px 14px; font-size: 0.7rem; }
+  .terminal-input-row { gap: 10px; padding: 12px 14px; flex-wrap: wrap; }
+  .terminal-prompt-label { width: 100%; }
+  .terminal-input { width: 100%; flex-basis: 100%; order: 3; padding: 6px 0; }
+  .terminal-run { margin-left: auto; order: 2; }
+  .terminal-bar { flex-wrap: wrap; }
+  .terminal-bar-title { order: 3; width: 100%; margin-right: 0; }
+}
